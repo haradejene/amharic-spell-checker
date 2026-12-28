@@ -1,0 +1,69 @@
+{
+  "description": "Configurable Amharic homophone and common letter-confusion groups for Group 11 Spell Checker.",
+  "notes": [
+    "These groups represent historically distinct Ge'ez consonants that share pronunciation in modern standard Amharic.",
+    "Confusions should only be treated as candidates rather than blindly normalized everywhere, because lexical orthography and context matter.",
+    "TODO (Tsion Birhanu): Expand with empirical confusion notes, frequency patterns, and additional visually/phonetically confused letter pairs from research."
+  ],
+  "default_homophone_substitution_cost": 0.25,
+  "homophone_groups": {
+    "ha_family": {
+      "description": "ሀ, ሐ, ኀ family (all pronounced /ha/ in standard Amharic)",
+      "orders": [
+        ["ሀ", "ሐ", "ኀ"],
+        ["ሁ", "ሑ", "ኁ"],
+        ["ሂ", "ሒ", "ኂ"],
+        ["ሃ", "ሓ", "ኃ"],
+        ["ሄ", "ሔ", "ኄ"],
+        ["ህ", "ሕ", "ኅ"],
+        ["ሆ", "ሖ", "ኆ"]
+      ]
+    },
+    "sa_family": {
+      "description": "ሰ, ሠ family (pronounced /s/ in modern Amharic)",
+      "orders": [
+        ["ሰ", "ሠ"],
+        ["ሱ", "ሡ"],
+        ["ሲ", "ሢ"],
+        ["ሳ", "ሣ"],
+        ["ሴ", "ሤ"],
+        ["ስ", "ሥ"],
+        ["ሶ", "ሦ"],
+        ["ሷ", "ሧ"]
+      ]
+    },
+    "a_family": {
+      "description": "አ, ዐ family (glottal/vowel carriers pronounced identically in modern Amharic)",
+      "orders": [
+        ["አ", "ዐ"],
+        ["ኡ", "ዑ"],
+        ["ኢ", "ዒ"],
+        ["ኣ", "ዓ"],
+        ["ኤ", "ዔ"],
+        ["እ", "ዕ"],
+        ["ኦ", "ዖ"]
+      ]
+    },
+    "tsa_family": {
+      "description": "ጸ, ፀ family (ejective /ts'/ in modern Amharic)",
+      "orders": [
+        ["ጸ", "ፀ"],
+        ["ጹ", "ፁ"],
+        ["ጺ", "ፂ"],
+        ["ጻ", "ፃ"],
+        ["ጼ", "ፄ"],
+        ["ጽ", "ፅ"],
+        ["ጾ", "ፆ"]
+      ]
+    }
+  },
+  "pair_weights": {
+    "comment": "Optional explicit directional or symmetric substitution costs (lower cost = more likely confusion).",
+    "ሀ-ሐ": 0.2,
+    "ሀ-ኀ": 0.25,
+    "ሐ-ኀ": 0.25,
+    "ሰ-ሠ": 0.2,
+    "አ-ዐ": 0.2,
+    "ጸ-ፀ": 0.2
+  }
+}
