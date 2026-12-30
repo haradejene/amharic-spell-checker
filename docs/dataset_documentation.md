@@ -60,5 +60,5 @@ Both synthetic and authentic error files use UTF-8 CSV with the following requir
 
 | Dataset File | Source Name / Description | License or Permission | Collector | Date |
 |---|---|---|---|---|
-| `data/raw/...` | *TODO (Hermela): Document collected Amharic corpus sources* | *Pending* | Hermela Kassahun | — |
+| `data/raw/am-model-corpus/{train,test,valid}.txt` | Mendeley Data – Amharic Corpus by Seid Muhie Yimam. DOI: https://doi.org/10.17632/dtywyf3sth.1 | CC BY 4.0 | Hermela Kassahun | 2021-11-08 (publication date; download date not recorded) |
 | `data/authentic/...` | *TODO (Betselot): Document authentic error collection & consent* | *Pending* | Betselot Tigistu | — |
