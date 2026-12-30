@@ -1,73 +1,83 @@
-"""Amharic word and sentence tokenization utilities.
 
-Implements lightweight Python tokenization tailored for Ethiopic punctuation
-and whitespace without relying on English-only NLP assumptions.
-
-Owner: Hermela Kassahun (Student ID: Ugr /30673/15)
+"""
+Amharic Spell Checker
+Tokenizer Module
 """
 
-from __future__ import annotations
-
 import re
+import unicodedata
+from typing import Iterable, Iterator
 
-# Traditional Ethiopic punctuation and standard punctuation marks
-ETHIOPIC_PUNCTUATION = "፡።፣፤፥፦፧፨"
-COMMON_PUNCTUATION = ".,!?;:\"'()[]{}«»“”‘’—–-/"
-ALL_EDGE_PUNCTUATION = ETHIOPIC_PUNCTUATION + COMMON_PUNCTUATION
-
-# Ethiopic word separator (hulet netib: ፡) can appear between words in older/formal text
-_WORD_SPLIT_PATTERN = re.compile(r"[\s\u1361]+")
+from src.data.data_cleaner import clean_text
 
 
-def tokenize(text: str) -> list[str]:
-    """Tokenize Amharic text into individual word tokens.
+ETHIOPIC_RANGES = (
+    (0x1200, 0x137F),
+    (0x1380, 0x139F),
+    (0x2D80, 0x2DDF),
+    (0xAB00, 0xAB2F),
+)
 
-    Splits on whitespace and the traditional Ethiopic word separator (``፡``),
-    then strips leading/trailing Ethiopic and common punctuation while
-    preserving internal Ethiopic characters.
 
-    Args:
-        text: Input Amharic text.
+def is_ethiopic_character(character: str) -> bool:
+    """Check whether a character belongs to an Ethiopic range."""
+    code = ord(character)
+    return any(start <= code <= end for start, end in ETHIOPIC_RANGES)
 
-    Returns:
-        List of non-empty word tokens.
 
-    Raises:
-        TypeError: If ``text`` is not a string.
+def is_amharic_token(token: str) -> bool:
     """
+    Accept tokens containing only Ethiopic characters
+    and Unicode combining marks.
+    """
+    if not token or not any(is_ethiopic_character(c) for c in token):
+        return False
+
+    return all(
+        is_ethiopic_character(c)
+        or unicodedata.category(c) in {"Mn", "Mc"}
+        for c in token
+    )
+
+
+def contains_ethiopic(text: str) -> bool:
+    """Check whether text contains at least one Ethiopic character."""
+    return any(is_ethiopic_character(c) for c in text)
+
+
+def tokenize(text: str, amharic_only: bool = True) -> list[str]:
+    """Split text into word tokens."""
     if not isinstance(text, str):
-        raise TypeError("text must be a string.")
+        raise TypeError("Input must be a string.")
 
-    if not text.strip():
-        return []
+    text = clean_text(text)
 
-    raw_parts = _WORD_SPLIT_PATTERN.split(text.strip())
-    tokens: list[str] = []
-    for part in raw_parts:
-        token = part.strip(ALL_EDGE_PUNCTUATION)
-        if token:
-            tokens.append(token)
+    tokens = re.findall(
+        r"[^\W\d_]+(?:['’][^\W\d_]+)*",
+        text,
+        flags=re.UNICODE,
+    )
 
-    # TODO: Handle edge cases such as hyphenated Amharic compounds, Ethiopic numbers,
-    # and abbreviations (e.g., ዓ.ም.) when processing the full 30,000+ word corpus.
+    if amharic_only:
+        tokens = [word for word in tokens if is_amharic_token(word)]
+
     return tokens
 
 
-def tokenize_sentences(text: str) -> list[str]:
-    """Split Amharic text into sentences using Ethiopic and standard delimiters.
+def tokenize_lines(
+    lines: Iterable[str],
+    amharic_only: bool = True,
+) -> Iterator[str]:
+    """Tokenize multiple lines progressively."""
+    for line in lines:
+        yield from tokenize(line, amharic_only=amharic_only)
 
-    Args:
-        text: Input Amharic text.
 
-    Returns:
-        List of non-empty sentence strings.
-    """
-    if not isinstance(text, str):
-        raise TypeError("text must be a string.")
+if __name__ == "__main__":
+    sample = (
+        "እንደአንድ AAAAባደረካቸው "
+        "nafkotaschenaki ኢትዮጵያ ።"
+    )
 
-    if not text.strip():
-        return []
-
-    # TODO: Refine sentence boundary detection for abbreviations and quotation marks.
-    parts = re.split(r"[።፧.!?]+", text)
-    return [part.strip() for part in parts if part.strip()]
+    print("All tokens:", tokenize(sample, amharic_only=False))
+    print("Amharic tokens:", tokenize(sample, amharic_only=True))

@@ -1,70 +1,77 @@
-"""Text cleaning utilities for Amharic corpora.
 
-This module removes noise (such as HTML tags, URLs, and extra whitespace)
-while preserving valid Ethiopic Unicode characters and Amharic punctuation.
-
-Owner: Hermela Kassahun (Student ID: Ugr /30673/15)
 """
+Amharic Spell Checker
+Data Cleaner Module
 
-from __future__ import annotations
+Normalizes Amharic text while preserving meaningful Ethiopic
+characters, punctuation, and other readable content.
+"""
 
 import re
 import unicodedata
-
-# Ethiopic Unicode blocks (main, supplement, extended, extended-A)
-_URL_PATTERN = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
-_HTML_TAG_PATTERN = re.compile(r"<[^>]+>")
-_WHITESPACE_PATTERN = re.compile(r"\s+")
-
-# Valid Ethiopic character and punctuation range check helper
-_ETHIOPIC_CHAR_PATTERN = re.compile(r"[\u1200-\u137F\u1380-\u139F\u2D80-\u2DDF\uAB00-\uAB2F]")
+from typing import Iterable, Iterator
 
 
-def is_ethiopic_text(text: str) -> bool:
-    """Return True if the text contains at least one Ethiopic character."""
-    return bool(_ETHIOPIC_CHAR_PATTERN.search(text))
+# Characters that can accidentally appear in copied or collected text.
+UNWANTED_INVISIBLE_CHARACTERS = {
+    "\ufeff",  # Byte Order Mark
+    "\u200b",  # Zero-width space
+    "\u200c",  # Zero-width non-joiner
+    "\u200d",  # Zero-width joiner
+}
 
 
 def clean_text(text: str) -> str:
-    """Clean Amharic text without corrupting Ethiopic Unicode characters.
+    """
+    Normalize and clean a text string.
 
-    Performs safe normalization:
-    - Applies NFC Unicode normalization so Ethiopic code points remain intact.
-    - Strips HTML tags and URLs.
-    - Removes ASCII control characters while preserving spaces/newlines before
-      collapsing repeated whitespace into single spaces.
-    - Preserves Amharic punctuation such as ``።``, ``፣``, ``፤``, ``፥``, ``፦``, ``፧``, ``፨``.
-
-    Note:
-        This function intentionally does NOT collapse Amharic homophone letters
-        (e.g., ``ሀ``/``ሐ``/``ኀ``), because preserving lexical orthography is
-        essential for spell checking and homophone-aware correction.
-
-    Args:
-        text: Raw input text.
-
-    Returns:
-        Cleaned text string.
-
-    Raises:
-        TypeError: If ``text`` is not a string.
+    Preserves Amharic characters, Latin characters, numbers,
+    and punctuation such as ። ፣ ፤ and ፡.
     """
     if not isinstance(text, str):
-        raise TypeError("text must be a string.")
+        raise TypeError("Input must be a string.")
 
-    if not text:
-        return ""
+    # Normalize Unicode into a consistent representation.
+    text = unicodedata.normalize("NFC", text)
 
-    cleaned = unicodedata.normalize("NFC", text)
-    cleaned = _HTML_TAG_PATTERN.sub(" ", cleaned)
-    cleaned = _URL_PATTERN.sub(" ", cleaned)
+    # Remove unwanted invisible characters.
+    for character in UNWANTED_INVISIBLE_CHARACTERS:
+        text = text.replace(character, "")
 
-    # Remove non-printable control characters while keeping normal whitespace
-    cleaned = "".join(
-        ch for ch in cleaned if ch in ("\n", "\t", " ") or not unicodedata.category(ch).startswith("C")
+    # Remove control characters, except ordinary whitespace.
+    text = "".join(
+        character
+        for character in text
+        if unicodedata.category(character) != "Cc"
+        or character in "\t\n\r"
     )
 
-    # TODO: Add corpus-specific noise filtering (e.g., boilerplate headers, stray Latin-only lines,
-    # and optional Ethiopic numeral filtering) after inspecting collected raw datasets.
-    cleaned = _WHITESPACE_PATTERN.sub(" ", cleaned).strip()
-    return cleaned
+    # Replace repeated whitespace with a single space.
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+def clean_lines(lines: Iterable[str]) -> Iterator[str]:
+    """
+    Clean multiple lines without loading the entire corpus
+    into memory.
+    """
+    for line in lines:
+        cleaned = clean_text(line)
+
+        if cleaned:
+            yield cleaned
+
+
+if __name__ == "__main__":
+    sample = (
+        "  እንደአንድ   ኢትዮጵያዊት ሴት ።  "
+        "nafkotaschenaki \ufeff "
+    )
+
+    print("Original text:")
+    print(repr(sample))
+
+    print("\nCleaned text:")
+    print(repr(clean_text(sample)))

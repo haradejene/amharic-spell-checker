@@ -1,60 +1,168 @@
-"""Data loading utilities for raw and processed Amharic text corpora.
 
-Owner: Hermela Kassahun (Student ID: Ugr /30673/15)
+"""
+Amharic Spell Checker
+Data Loader Module
+
+Loads raw Amharic corpus files using UTF-8 encoding.
+Uses streaming to support large datasets without loading
+the entire corpus into memory.
 """
 
-from __future__ import annotations
-
 from pathlib import Path
+from typing import Iterator, Optional
 
 
-def load_text(file_path: str) -> str:
-    """Load UTF-8 encoded Amharic text from a file path.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
+
+SUPPORTED_EXTENSIONS = {".txt"}
+
+
+def iter_text_lines(
+    file_path: str | Path,
+    encoding: str = "utf-8"
+) -> Iterator[str]:
+    """
+    Read a text file one line at a time.
 
     Args:
-        file_path: Path to the input text file.
+        file_path: Path to the text file.
+        encoding: File encoding (UTF-8 by default).
 
-    Returns:
-        The file contents as a single string.
-
-    Raises:
-        ValueError: If ``file_path`` is empty or not a string.
-        FileNotFoundError: If the target file does not exist.
+    Yields:
+        Individual non-empty text lines.
     """
-    if not isinstance(file_path, str) or not file_path.strip():
-        raise ValueError("file_path must be a non-empty string.")
-
     path = Path(file_path)
+
+    if not path.exists():
+        raise FileNotFoundError(f"Dataset file not found: {path}")
+
     if not path.is_file():
-        raise FileNotFoundError(f"Text file not found: {file_path}")
+        raise ValueError(f"Expected a file, received: {path}")
 
-    return path.read_text(encoding="utf-8")
+    if path.suffix.lower() not in SUPPORTED_EXTENSIONS:
+        raise ValueError(f"Unsupported file format: {path.suffix}")
+
+    with path.open("r", encoding=encoding, errors="strict") as file:
+        for line_number, line in enumerate(file, start=1):
+            line = line.strip()
+
+            if line:
+                yield line
 
 
-def load_corpus_directory(directory_path: str, extension: str = ".txt") -> list[str]:
-    """Load all text files with a given extension from a directory.
+def discover_text_files(
+    directory: str | Path = RAW_DATA_DIR
+) -> list[Path]:
+    """
+    Discover supported text files recursively.
 
     Args:
-        directory_path: Path to the folder containing corpus files.
-        extension: File extension to include (default ``'.txt'``).
+        directory: Directory containing raw datasets.
 
     Returns:
-        A list of loaded text strings, one per file.
-
-    Raises:
-        ValueError: If ``directory_path`` is invalid.
-        FileNotFoundError: If the directory does not exist.
+        Sorted list of supported text files.
     """
-    if not isinstance(directory_path, str) or not directory_path.strip():
-        raise ValueError("directory_path must be a non-empty string.")
+    directory = Path(directory)
 
-    directory = Path(directory_path)
-    if not directory.is_dir():
-        raise FileNotFoundError(f"Directory not found: {directory_path}")
+    if not directory.exists():
+        raise FileNotFoundError(
+            f"Raw data directory does not exist: {directory}"
+        )
 
-    # TODO: Add support for reading CSV/JSONL corpora and tracking source metadata.
-    texts: list[str] = []
-    for file_path in sorted(directory.glob(f"*{extension}")):
-        if file_path.is_file():
-            texts.append(load_text(str(file_path)))
-    return texts
+    files = [
+        path
+        for path in directory.rglob("*")
+        if path.is_file()
+        and path.suffix.lower() in SUPPORTED_EXTENSIONS
+    ]
+
+    return sorted(files)
+
+
+def get_corpus_file(
+    split: str = "train",
+    directory: str | Path = RAW_DATA_DIR
+) -> Path:
+    """
+    Locate a specific corpus split.
+
+    Args:
+        split: train, test, or valid.
+        directory: Root raw data directory.
+
+    Returns:
+        Path to the requested corpus file.
+    """
+    allowed_splits = {"train", "test", "valid"}
+
+    if split not in allowed_splits:
+        raise ValueError(
+            f"Invalid split '{split}'. "
+            f"Choose from {sorted(allowed_splits)}."
+        )
+
+    matches = list(Path(directory).rglob(f"{split}.txt"))
+
+    if not matches:
+        raise FileNotFoundError(
+            f"Could not find {split}.txt inside {directory}"
+        )
+
+    if len(matches) > 1:
+        raise ValueError(
+            f"Multiple {split}.txt files found. "
+            "Please specify the dataset structure."
+        )
+
+    return matches[0]
+
+
+def load_corpus(
+    split: str = "train",
+    directory: str | Path = RAW_DATA_DIR,
+    limit: Optional[int] = None
+) -> Iterator[str]:
+    """
+    Load corpus text using a memory-efficient iterator.
+
+    Args:
+        split: Dataset split to load.
+        directory: Raw dataset directory.
+        limit: Optional maximum number of lines.
+
+    Yields:
+        Non-empty text lines.
+    """
+    if limit is not None and limit < 0:
+        raise ValueError("Limit cannot be negative.")
+
+    if limit == 0:
+        return
+
+    file_path = get_corpus_file(split, directory)
+
+    for line_number, line in enumerate(
+        iter_text_lines(file_path), start=1
+    ):
+        if limit is not None and line_number > limit:
+            break
+
+        yield line
+
+
+if __name__ == "__main__":
+    print("Amharic Corpus Data Loader")
+    print("-" * 40)
+
+    files = discover_text_files()
+
+    print(f"Found {len(files)} text files.")
+
+    for file_path in files:
+        print(f"{file_path.name}: {file_path.stat().st_size:,} bytes")
+
+    print("\nFirst 3 training lines:")
+
+    for index, text in enumerate(load_corpus("train", limit=3), start=1):
+        print(f"{index}. {text}")

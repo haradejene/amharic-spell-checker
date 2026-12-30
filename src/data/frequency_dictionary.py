@@ -1,92 +1,128 @@
-"""Frequency dictionary construction and JSON persistence for Amharic words.
 
-Owner: Hermela Kassahun (Student ID: Ugr /30673/15)
+"""
+Amharic Spell Checker
+Frequency Dictionary Module
+
+Builds a word-frequency dictionary from the training corpus
+and saves it as a UTF-8 JSON file.
 """
 
-from __future__ import annotations
-
+import argparse
 import json
 from collections import Counter
 from pathlib import Path
+from typing import Optional
+
+from src.data.data_loader import load_corpus
+from src.data.tokenizer import tokenize
 
 
-def build_frequency_dictionary(words: list[str]) -> dict[str, int]:
-    """Build a word frequency dictionary sorted by descending frequency.
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
+OUTPUT_FILE = OUTPUT_DIR / "frequency_dictionary.json"
+
+
+def build_frequency_dictionary(
+    split: str = "train",
+    limit_lines: Optional[int] = None,
+) -> tuple[Counter, int]:
+    """
+    Count Amharic word frequencies from a corpus split.
 
     Args:
-        words: List of tokenized words.
+        split: Dataset split to process. Use train for the
+               final spell-checking dictionary.
+        limit_lines: Optional limit for testing.
 
     Returns:
-        Dictionary mapping each non-empty word to its occurrence count.
-
-    Raises:
-        TypeError: If ``words`` is not a list or contains non-string items.
+        A Counter containing word frequencies and total token count.
     """
-    if not isinstance(words, list):
-        raise TypeError("words must be a list of strings.")
+    if limit_lines is not None and limit_lines < 0:
+        raise ValueError("limit_lines cannot be negative.")
 
-    cleaned_words: list[str] = []
-    for word in words:
-        if not isinstance(word, str):
-            raise TypeError("All items in words must be strings.")
-        stripped = word.strip()
-        if stripped:
-            cleaned_words.append(stripped)
+    frequencies = Counter()
+    total_tokens = 0
 
-    counts = Counter(cleaned_words)
-    # Sort descending by frequency, then lexicographically for deterministic output
-    sorted_items = sorted(counts.items(), key=lambda item: (-item[1], item[0]))
+    for line in load_corpus(split=split, limit=limit_lines):
+        words = tokenize(line, amharic_only=True)
 
-    # TODO: Add optional minimum frequency filtering (e.g., min_freq >= 2) to exclude
-    # rare typos from the clean vocabulary once the 30,000+ word corpus is assembled.
-    return dict(sorted_items)
+        frequencies.update(words)
+        total_tokens += len(words)
+
+    return frequencies, total_tokens
 
 
-def save_frequency_dictionary(frequencies: dict[str, int], output_path: str) -> None:
-    """Save a word frequency dictionary to a UTF-8 JSON file.
-
-    Args:
-        frequencies: Mapping of word to integer frequency count.
-        output_path: Destination JSON file path.
-
-    Raises:
-        ValueError: If ``output_path`` is empty or ``frequencies`` is invalid.
+def save_frequency_dictionary(
+    frequencies: Counter,
+    output_file: str | Path = OUTPUT_FILE,
+) -> Path:
     """
-    if not isinstance(frequencies, dict):
-        raise TypeError("frequencies must be a dictionary.")
-    if not isinstance(output_path, str) or not output_path.strip():
-        raise ValueError("output_path must be a non-empty string.")
-
-    path = Path(output_path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(frequencies, file, ensure_ascii=False, indent=2)
-
-
-def load_frequency_dictionary(file_path: str) -> dict[str, int]:
-    """Load a word frequency dictionary from a UTF-8 JSON file.
-
-    Args:
-        file_path: Path to the saved JSON frequency dictionary.
-
-    Returns:
-        Dictionary mapping words to integer counts.
-
-    Raises:
-        ValueError: If ``file_path`` is empty or JSON is not a dict.
-        FileNotFoundError: If ``file_path`` does not exist.
+    Save word frequencies as a UTF-8 JSON object.
     """
-    if not isinstance(file_path, str) or not file_path.strip():
-        raise ValueError("file_path must be a non-empty string.")
+    output_path = Path(output_file)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
-    path = Path(file_path)
-    if not path.is_file():
-        raise FileNotFoundError(f"Frequency dictionary file not found: {file_path}")
+    # Sort alphabetically for consistent output.
+    dictionary = dict(sorted(frequencies.items()))
 
-    with path.open("r", encoding="utf-8") as file:
-        data = json.load(file)
+    with output_path.open("w", encoding="utf-8") as file:
+        json.dump(
+            dictionary,
+            file,
+            ensure_ascii=False,
+            indent=2,
+        )
 
-    if not isinstance(data, dict):
-        raise TypeError("Frequency dictionary JSON must represent a JSON object.")
+    return output_path
 
-    return {str(k): int(v) for k, v in data.items()}
+
+def generate_frequency_dictionary(
+    split: str = "train",
+    limit_lines: Optional[int] = None,
+    output_file: str | Path = OUTPUT_FILE,
+) -> dict:
+    """
+    Build, save, and summarize the frequency dictionary.
+    """
+    frequencies, total_tokens = build_frequency_dictionary(
+        split=split,
+        limit_lines=limit_lines,
+    )
+
+    output_path = save_frequency_dictionary(
+        frequencies,
+        output_file,
+    )
+
+    return {
+        "total_tokens": total_tokens,
+        "unique_words": len(frequencies),
+        "output_file": str(output_path),
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(
+        description="Generate the Amharic word-frequency dictionary."
+    )
+
+    parser.add_argument(
+        "--limit-lines",
+        type=int,
+        default=None,
+        help="Optional number of training lines to process for testing.",
+    )
+
+    args = parser.parse_args()
+
+    print("Building Amharic Frequency Dictionary")
+    print("-" * 45)
+
+    result = generate_frequency_dictionary(
+        split="train",
+        limit_lines=args.limit_lines,
+    )
+
+    print(f"Total Amharic word tokens: {result['total_tokens']:,}")
+    print(f"Unique Amharic words: {result['unique_words']:,}")
+    print(f"Saved to: {result['output_file']}")
