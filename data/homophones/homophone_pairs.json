@@ -1,14 +1,23 @@
 {
   "description": "Configurable Amharic homophone and common letter-confusion groups for Group 11 Spell Checker.",
+  "version": 2,
   "notes": [
     "These groups represent historically distinct Ge'ez consonants that share pronunciation in modern standard Amharic.",
     "Confusions should only be treated as candidates rather than blindly normalized everywhere, because lexical orthography and context matter.",
-    "TODO (Tsion Birhanu): Expand with empirical confusion notes, frequency patterns, and additional visually/phonetically confused letter pairs from research."
+    "Each group lists its letters aligned by vowel order (1st..7th, plus the labialized 8th order where both letters have one), so a confusion only swaps the consonant and never the vowel.",
+    "Because speech gives no cue for which letter of a group is 'correct', writers choose by memory of the word's traditional spelling. Many common words are therefore written with more than one spelling in real text (see attested_variants).",
+    "The ሀ/ሐ/ኀ family is the largest group (three letters x seven orders) and the most frequent source of homophone variation; ሰ/ሠ, አ/ዐ and ጸ/ፀ each have two letters.",
+    "Several of the 'extra' letters (ሐ, ኀ, ሠ, ዐ, ፀ) are widely described as redundant for Amharic, and orthographic reform to drop them has been debated. The spell checker must not collapse them, because the traditional spellings are still the expected forms in edited text.",
+    "homophone_groups is the core, high-confidence set and is used by default (weighted edit distance, homophone candidate generation, synthetic homophone errors).",
+    "extended_confusions holds lower-confidence patterns (cross-vowel-order mergers and loanword sound confusions). They are opt-in: pass include_extended=True to the helpers in src/errors/homophone_rules.py.",
+    "Run `python -m src.errors.homophone_rules --dictionary data/processed/frequency_dictionary.json` to measure how often each homophone letter occurs in the corpus and which real-word homophone pairs it contains."
   ],
   "default_homophone_substitution_cost": 0.25,
   "homophone_groups": {
     "ha_family": {
       "description": "ሀ, ሐ, ኀ family (all pronounced /ha/ in standard Amharic)",
+      "phoneme": "/h/",
+      "substitution_cost": 0.25,
       "orders": [
         ["ሀ", "ሐ", "ኀ"],
         ["ሁ", "ሑ", "ኁ"],
@@ -16,11 +25,19 @@
         ["ሃ", "ሓ", "ኃ"],
         ["ሄ", "ሔ", "ኄ"],
         ["ህ", "ሕ", "ኅ"],
-        ["ሆ", "ሖ", "ኆ"]
+        ["ሆ", "ሖ", "ኆ"],
+        ["ሗ", "ኋ"]
+      ],
+      "attested_variants": [
+        ["ሕዝብ", "ህዝብ"],
+        ["ሐሳብ", "ሀሳብ"],
+        ["ኃይል", "ሃይል"]
       ]
     },
     "sa_family": {
       "description": "ሰ, ሠ family (pronounced /s/ in modern Amharic)",
+      "phoneme": "/s/",
+      "substitution_cost": 0.25,
       "orders": [
         ["ሰ", "ሠ"],
         ["ሱ", "ሡ"],
@@ -30,10 +47,16 @@
         ["ስ", "ሥ"],
         ["ሶ", "ሦ"],
         ["ሷ", "ሧ"]
+      ],
+      "attested_variants": [
+        ["ሥራ", "ስራ"],
+        ["ሰላም", "ሠላም"]
       ]
     },
     "a_family": {
       "description": "አ, ዐ family (glottal/vowel carriers pronounced identically in modern Amharic)",
+      "phoneme": "/ʔ/ (vowel carrier)",
+      "substitution_cost": 0.25,
       "orders": [
         ["አ", "ዐ"],
         ["ኡ", "ዑ"],
@@ -42,10 +65,16 @@
         ["ኤ", "ዔ"],
         ["እ", "ዕ"],
         ["ኦ", "ዖ"]
+      ],
+      "attested_variants": [
+        ["ዓመት", "አመት"],
+        ["ዐይን", "አይን"]
       ]
     },
     "tsa_family": {
       "description": "ጸ, ፀ family (ejective /ts'/ in modern Amharic)",
+      "phoneme": "/tsʼ/",
+      "substitution_cost": 0.25,
       "orders": [
         ["ጸ", "ፀ"],
         ["ጹ", "ፁ"],
@@ -54,7 +83,42 @@
         ["ጼ", "ፄ"],
         ["ጽ", "ፅ"],
         ["ጾ", "ፆ"]
+      ],
+      "attested_variants": [
+        ["ጸሎት", "ፀሎት"],
+        ["ፀሐይ", "ጸሐይ"]
       ]
+    }
+  },
+  "extended_confusions": {
+    "description": "Lower-confidence, opt-in confusion patterns. Same structure as homophone_groups.",
+    "default_substitution_cost": 0.5,
+    "groups": {
+      "first_fourth_order_merger": {
+        "description": "For the /h/ and glottal letters, the 1st order (ä) and 4th order (a) are usually pronounced alike, so writers swap them (e.g. ሀገር / ሃገር).",
+        "substitution_cost": 0.4,
+        "orders": [
+          ["ሀ", "ሃ", "ሐ", "ሓ", "ኀ", "ኃ"],
+          ["አ", "ኣ", "ዐ", "ዓ"]
+        ],
+        "attested_variants": [
+          ["ሀገር", "ሃገር"]
+        ]
+      },
+      "loanword_v_b": {
+        "description": "The ቨ (v) series exists mainly for loanwords; many speakers pronounce it as /b/, so ቨ and በ are swapped in borrowed words.",
+        "substitution_cost": 0.5,
+        "orders": [
+          ["በ", "ቨ"],
+          ["ቡ", "ቩ"],
+          ["ቢ", "ቪ"],
+          ["ባ", "ቫ"],
+          ["ቤ", "ቬ"],
+          ["ብ", "ቭ"],
+          ["ቦ", "ቮ"],
+          ["ቧ", "ቯ"]
+        ]
+      }
     }
   },
   "pair_weights": {
