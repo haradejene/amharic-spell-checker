@@ -9,8 +9,10 @@ characters, punctuation, and other readable content.
 
 import re
 import unicodedata
-from typing import Iterable, Iterator
+from collections.abc import Iterable, Iterator
 
+_HTML_TAG_PATTERN = re.compile(r"<[^>]+>")
+_URL_PATTERN = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 
 # Characters that can accidentally appear in copied or collected text.
 UNWANTED_INVISIBLE_CHARACTERS = {
@@ -33,6 +35,10 @@ def clean_text(text: str) -> str:
 
     # Normalize Unicode into a consistent representation.
     text = unicodedata.normalize("NFC", text)
+
+    # Strip HTML tags and URLs without altering Ethiopic characters.
+    text = _HTML_TAG_PATTERN.sub(" ", text)
+    text = _URL_PATTERN.sub(" ", text)
 
     # Remove unwanted invisible characters.
     for character in UNWANTED_INVISIBLE_CHARACTERS:

@@ -8,14 +8,25 @@ Uses streaming to support large datasets without loading
 the entire corpus into memory.
 """
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator, Optional
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 RAW_DATA_DIR = PROJECT_ROOT / "data" / "raw"
 
 SUPPORTED_EXTENSIONS = {".txt"}
+
+
+def load_text(file_path: str) -> str:
+    """Load UTF-8 encoded Amharic text from a file path."""
+    if not isinstance(file_path, str) or not file_path.strip():
+        raise ValueError("file_path must be a non-empty string.")
+
+    path = Path(file_path)
+    if not path.is_file():
+        raise FileNotFoundError(f"Text file not found: {file_path}")
+
+    return path.read_text(encoding="utf-8")
 
 
 def iter_text_lines(
@@ -121,7 +132,7 @@ def get_corpus_file(
 def load_corpus(
     split: str = "train",
     directory: str | Path = RAW_DATA_DIR,
-    limit: Optional[int] = None
+    limit: int | None = None,
 ) -> Iterator[str]:
     """
     Load corpus text using a memory-efficient iterator.
