@@ -308,13 +308,68 @@ Continuous integration automatically runs `ruff` and `pytest` on pushes and Pull
 
 ---
 
-## 17. Dataset Requirements and Ethical Considerations
+## 17. Dataset Download, Setup, and Ethical Considerations
+
+### 17.1 Dataset Source
+
+The project uses the **Amharic Corpus** published by Seid Muhie Yimam on Mendeley Data.
+
+- **Dataset website:** https://data.mendeley.com/datasets/dtywyf3sth/1
+- **DOI:** https://doi.org/10.17632/dtywyf3sth.1
+- **License:** CC BY 4.0
+- **Publisher:** Mendeley Data
+- **Version:** 1
+
+**Important:** The raw dataset is not stored directly in this GitHub repository because of its large file size. Each contributor must download the dataset from the source above.
+
+### 17.2 Download and Organize the Dataset
+
+1. Open the [Amharic Corpus dataset on Mendeley Data](https://data.mendeley.com/datasets/dtywyf3sth/1).
+2. Download the dataset files.
+3. Extract the downloaded files if they are compressed.
+4. Place the following files inside the project's `data/raw/am-model-corpus/` directory:
+
+```text
+data/
+└── raw/
+    └── am-model-corpus/
+        ├── train.txt
+        ├── test.txt
+        └── valid.txt
+```
+
+Do not modify the original raw dataset files.
+
+### 17.3 Generate the Frequency Dictionary
+
+After downloading the dataset and placing the files in the correct directory:
+
+1. Activate your Python virtual environment.
+2. Install the project dependencies.
+3. Run the following command from the project root:
+
+```bash
+python -m src.data.frequency_dictionary
+```
+
+This command processes the training corpus and generates:
+
+```text
+data/processed/frequency_dictionary.json
+```
+
+The generated dictionary contains Amharic words and their frequency counts. It is used by the spell-checking system.
+
+**Note:** The generated frequency dictionary is not committed to GitHub. Each contributor can generate their own local copy using the command above.
+
+### 17.4 Dataset Requirements and Ethical Considerations
 
 - **Minimum Corpus Target:** At least 30,000 clean Amharic words in `data/processed/`.
 - **Data Separation:** Raw files (`data/raw/`) remain untouched and separate from processed artifacts (`data/processed/`).
 - **Non-Overlapping Splits:** Synthetic training and testing datasets must have zero word overlap.
 - **Authentic Error Ethics:** Real-world Amharic errors in `data/authentic/` must be collected with explicit permission, anonymized where needed, and never fabricated.
-- See [docs/dataset_documentation.md](docs/dataset_documentation.md) for exact JSON/CSV schemas and logging tables.
+- **Dataset Attribution:** Contributors must respect the CC BY 4.0 license and provide appropriate attribution when redistributing or using the dataset.
+- See [docs/dataset_documentation.md](docs/dataset_documentation.md) for exact JSON/CSV schemas and source documentation.
 
 ---
 
