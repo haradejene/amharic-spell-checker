@@ -40,7 +40,7 @@ Writing accurately in Amharic (Ethiopic script) poses unique challenges compared
 - **Baseline Spell Checker:** OOV detection + Levenshtein edit distance + frequency ranking (Top-1 & Top-3).
 - **Improved Context-Aware Checker:** Bigram/trigram language model + confusion-weighted edit distance + context ranking.
 - **Evaluation Pipeline:** Precision, Recall, F1, Top-1/Top-3 accuracy, Markdown reports, and Matplotlib comparison charts.
-- **Interactive UI:** Streamlit web app allowing users to compare Baseline vs. Improved modes without auto-overwriting text.
+- **Interactive UI:** Streamlit web app with **Baseline**, **Improved**, and **Compare** modes, clean highlighted review, suggestion table, corrected-text download, sample sentence dropdown, and minimal settings/status sidebar (without auto-overwriting user input).
 
 ---
 
@@ -176,9 +176,13 @@ After activating your virtual environment and installing dependencies:
 ```bash
 streamlit run app/app.py
 ```
-Open the local URL displayed in your terminal (typically `http://localhost:8501`), type or paste an Amharic sentence, choose **Baseline** or **Improved**, and click **Check Spelling**.
+Open the local URL displayed in your terminal (typically `http://localhost:8501`), type or paste an Amharic sentence (or pick one from the sample dropdown), choose **Baseline**, **Improved**, or **Compare**, and click **Check Spelling**.
 
-*(Note: Until the 30,000-word processed frequency dictionary is placed at `data/processed/frequency_dictionary.json`, the UI will display a clear development notice and tokenization preview rather than fake suggestions.)*
+Key UI capabilities:
+- **Minimal Settings & Status Sidebar:** Adjust `max_distance` and `top_k`, and view live status for the frequency dictionary, homophone rules, and language model.
+- **Clean Results & Download:** Review highlighted suspicious words and their Top-1/Top-3 suggestions in a table (including side-by-side `Baseline vs. Improved` in **Compare** mode), then expand **Corrected text & download** to export a `.txt` copy without overwriting your input.
+- **Automatic Sample Fallback:** Until `data/processed/frequency_dictionary.json` is generated locally, the app automatically falls back to a small built-in sample dictionary so it always works out of the box.
+- **Auto-Ready Integration (`src/integration.py`):** Resolves project-root paths reliably and automatically loads `data/processed/frequency_dictionary.json`, `data/homophones/homophone_pairs.json`, and `data/processed/language_model.json` when present via `SpellCheckerService`.
 
 ---
 
@@ -323,7 +327,7 @@ Continuous integration automatically runs `ruff` and `pytest` on pushes and Pull
 - [ ] **Member 3:** Benchmark and optimize baseline candidate search on the full lexicon
 - [ ] **Member 4:** Train full n-gram model and implement valid-word contextual error detection
 - [ ] **Member 5:** Collect authentic Amharic errors with permission and generate comparative evaluation reports/charts
-- [ ] **Member 6:** Connect final trained dictionary/model artifacts to `src/integration.py` and polish UI
+- [x] **Member 6:** Build clean Streamlit UI (Baseline/Improved/Compare, highlighted review, suggestion table, corrected-text download, minimal sidebar), upgrade `src/integration.py` with project-root paths and optional JSON language model loading, and update documentation (auto-activates once final `data/processed/` artifacts are generated locally)
 
 ---
 
