@@ -11,11 +11,9 @@ import argparse
 import json
 from collections import Counter
 from pathlib import Path
-from typing import Optional
 
 from src.data.data_loader import load_corpus
 from src.data.tokenizer import tokenize
-
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 OUTPUT_DIR = PROJECT_ROOT / "data" / "processed"
@@ -24,7 +22,7 @@ OUTPUT_FILE = OUTPUT_DIR / "frequency_dictionary.json"
 
 def build_frequency_dictionary(
     split: str = "train",
-    limit_lines: Optional[int] = None,
+    limit_lines: int | None = None,
 ) -> tuple[Counter, int]:
     """
     Count Amharic word frequencies from a corpus split.
@@ -78,7 +76,7 @@ def save_frequency_dictionary(
 
 def generate_frequency_dictionary(
     split: str = "train",
-    limit_lines: Optional[int] = None,
+    limit_lines: int | None = None,
     output_file: str | Path = OUTPUT_FILE,
 ) -> dict:
     """

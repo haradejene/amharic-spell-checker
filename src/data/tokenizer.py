@@ -6,10 +6,9 @@ Tokenizer Module
 
 import re
 import unicodedata
-from typing import Iterable, Iterator
+from collections.abc import Iterable, Iterator
 
 from src.data.data_cleaner import clean_text
-
 
 ETHIOPIC_RANGES = (
     (0x1200, 0x137F),

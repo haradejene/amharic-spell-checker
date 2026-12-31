@@ -9,8 +9,7 @@ characters, punctuation, and other readable content.
 
 import re
 import unicodedata
-from typing import Iterable, Iterator
-
+from collections.abc import Iterable, Iterator
 
 # Characters that can accidentally appear in copied or collected text.
 UNWANTED_INVISIBLE_CHARACTERS = {
